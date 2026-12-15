@@ -1,5 +1,4 @@
 'use client';
-import getRecords from '@/app/actions/getRecords';
 import getTotalExpenses from '@/app/actions/getTotalExpense';
 import { useEffect, useState } from 'react';
 
@@ -23,12 +22,12 @@ export const TotalExpensesSkeleton = () => (
 );
 
 type ExpenseFreq = {
-        year: number,
-        monthly: number,
-        daily: number
-    }
+    year: number,
+    monthly: number,
+    daily: number
+}
 // Main TotalExpenses component
-const TotalExpenses = (expense:ExpenseFreq) => {
+const TotalExpenses = () => {
 
     type ExpenseKey = 'year' | 'monthly' | 'daily';
     const TAB_OPTIONS: { label: string; key: ExpenseKey; icon: string }[] = [
@@ -36,8 +35,31 @@ const TotalExpenses = (expense:ExpenseFreq) => {
         { label: 'Month Wise', key: 'monthly', icon: '📅' },
         { label: 'Day Wise', key: 'daily', icon: '📜' },
     ];
+    const [expense, setExpense] = useState<ExpenseFreq>({
+        daily: 0,
+        year: 0,
+        monthly: 0,
+    })
+    const [isloading, setIsLoading] = useState(true);
     const [activeTab, setActiveTab] = useState<ExpenseKey>('year');
-
+    useEffect(() => {
+        getExp()
+    },[])
+    async function getExp() {
+        const { records, daily, monthly, yearly, error } = await getTotalExpenses();
+        const totalExpense = records?.reduce((acc, record) => acc + record.amount, 0) || 0;
+        const totalDailyExpense = daily?.reduce((acc, record) => acc + record.amount, 0) || 0;
+        const totalMonthlyExpense = monthly?.reduce((acc, record) => acc + record.amount, 0) || 0;
+        const totalYearlyExpense = yearly?.reduce((acc, record) => acc + record.amount, 0) || 0;
+        setExpense({
+            daily: totalDailyExpense,
+            year: totalYearlyExpense,
+            monthly:totalMonthlyExpense
+        })
+        setIsLoading(false)
+    }
+    if( isloading)
+        return <TotalExpensesSkeleton/>;
     return (
         <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm p-4 sm:p-6 rounded-2xl shadow-xl border border-gray-100/50 dark:border-gray-700/50 hover:shadow-2xl transition-all duration-200">
 

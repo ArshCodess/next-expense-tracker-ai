@@ -1,5 +1,6 @@
 'use client';
-import { useMemo, useRef, useState } from 'react';
+import getTotalExpenses from '@/app/actions/getTotalExpense';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 type BudgetStatus = 'safe' | 'warning' | 'over';
 
@@ -30,12 +31,12 @@ const statusConfig: Record<BudgetStatus, { label: string; badge: string }> = {
 
 const BudgetPanel = ({
   initialBudget = 2000,
-  currentSpent = 0,
   onUpdateBudget,
 }: BudgetProps) => {
-  const [isloading, setIsLoading] = useState(false);
+  const [isloading, setIsLoading] = useState(true);
   const [budget, setBudget] = useState<number>(initialBudget);
   const [input, setInput] = useState<string>(String(initialBudget));
+  const [currentSpent, setCurrentSpent] = useState(0);
   const liveRef = useRef<HTMLDivElement>(null);
 
   const spent = Math.max(0, currentSpent);
@@ -47,10 +48,25 @@ const BudgetPanel = ({
     return Math.max(0, Math.min(100, Math.round((spent / budget) * 100)));
   }, [budget, spent]);
 
+  useEffect(() => {
+    getSpent()
+    if (localStorage.getItem("budget")) {
+      setBudget(Number(localStorage.getItem("budget")))
+    }
+  }, [])
+
+  const getSpent = async () => {
+    const { monthly} = await getTotalExpenses();
+    const totalMonthlyExpense = monthly?.reduce((acc, record) => acc + record.amount, 0) || 0;
+    setCurrentSpent(totalMonthlyExpense)
+    setIsLoading(false)
+  }
+
   const handleUpdate = () => {
     const next = Math.max(0, Math.floor(Number(input) || 0));
     setBudget(next);
     onUpdateBudget?.(next);
+    localStorage.setItem("budget", next.toString())
     // Announce change to assistive tech
     if (liveRef.current) {
       liveRef.current.textContent = `Budget updated to ${formatINR(next)}. Remaining ${formatINR(Math.max(0, next - spent))}.`;
@@ -67,10 +83,10 @@ const BudgetPanel = ({
     }
   };
 
-  if (isloading){
-    return <BudgetPanelSkeleton/>
+  if (isloading) {
+    return <BudgetPanelSkeleton />
   }
-  
+
   return (
     <div className="bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm p-4 sm:p-6 rounded-2xl shadow-xl border border-gray-100/50 dark:border-gray-700/50 hover:shadow-2xl transition-all duration-200">
       {/* Header */}
@@ -128,8 +144,8 @@ const BudgetPanel = ({
               status === 'over'
                 ? 'bg-gradient-to-r to-rose-500 from-amber-500'
                 : status === 'warning'
-                ? 'bg-gradient-to-r to-amber-500 from-emerald-500'
-                : 'bg-gradient-to-r from-emerald-600 via-green-500 to-teal-500',
+                  ? 'bg-gradient-to-r to-amber-500 from-emerald-500'
+                  : 'bg-gradient-to-r from-emerald-600 via-green-500 to-teal-500',
             ].join(' ')}
             style={{ width: `${percent}%` }}
           />
