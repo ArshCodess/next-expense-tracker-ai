@@ -1,5 +1,4 @@
 import { GoogleGenAI } from '@google/genai';
-const ai_model = 'google/gemma-4-31b-it:free'
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 interface RawInsight {
   type?: string;

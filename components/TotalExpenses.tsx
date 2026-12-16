@@ -46,8 +46,7 @@ const TotalExpenses = () => {
         getExp()
     },[])
     async function getExp() {
-        const { records, daily, monthly, yearly, error } = await getTotalExpenses();
-        const totalExpense = records?.reduce((acc, record) => acc + record.amount, 0) || 0;
+        const { daily, monthly, yearly } = await getTotalExpenses();
         const totalDailyExpense = daily?.reduce((acc, record) => acc + record.amount, 0) || 0;
         const totalMonthlyExpense = monthly?.reduce((acc, record) => acc + record.amount, 0) || 0;
         const totalYearlyExpense = yearly?.reduce((acc, record) => acc + record.amount, 0) || 0;

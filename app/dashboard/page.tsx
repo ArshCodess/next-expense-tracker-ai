@@ -5,10 +5,9 @@ import ExpenseStats from '@/components/ExpenseStats';
 import RecordChart from '@/components/RecordChart';
 import RecordHistory from '@/components/RecordHistory';
 import UserInfoSkeleton from '@/components/skeletons/UserInfoSkeleton';
-import TotalExpenses, { TotalExpensesSkeleton } from '@/components/TotalExpenses';
+import TotalExpenses from '@/components/TotalExpenses';
 import UserInfo from '@/components/UserInfo';
-import { Suspense, useState } from 'react';
-import getTotalExpenses from '../actions/getTotalExpense';
+import { Suspense } from 'react';
 
 export default function Dashboard() {
   return (
