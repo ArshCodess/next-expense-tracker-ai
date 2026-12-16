@@ -10,18 +10,7 @@ import UserInfo from '@/components/UserInfo';
 import { Suspense, useState } from 'react';
 import getTotalExpenses from '../actions/getTotalExpense';
 
-export default async function Dashboard() {
-  // const { records, daily, monthly, yearly, error } = await getTotalExpenses();
-  // const totalExpense = records?.reduce((acc, record) => acc + record.amount, 0) || 0;
-  // const totalDailyExpense = daily?.reduce((acc, record) => acc + record.amount, 0) || 0;
-  // const totalMonthlyExpense = monthly?.reduce((acc, record) => acc + record.amount, 0) || 0;
-  // const totalYearlyExpense = yearly?.reduce((acc, record) => acc + record.amount, 0) || 0;
-
-
-  const totalExpense = 0;
-  const totalDailyExpense = 0;
-  const totalMonthlyExpense = 0;
-  const totalYearlyExpense = 0;
+export default function Dashboard() {
   return (
     <main className='bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans min-h-screen transition-colors duration-300'>
       {/* Mobile-optimized container with responsive padding */}
@@ -38,7 +27,7 @@ export default async function Dashboard() {
               </Suspense>
             }
             <TotalExpenses/>
-            <BudgetPanel initialBudget={2000} currentSpent={totalMonthlyExpense} />
+            <BudgetPanel initialBudget={2000} />
           </div>
 
           {/* Right Column - Stacked below on mobile */}
