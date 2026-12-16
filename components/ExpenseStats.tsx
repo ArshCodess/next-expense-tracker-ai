@@ -2,6 +2,49 @@ import React from 'react';
 import getUserRecord from '@/app/actions/getUserRecord';
 import getBestWorstExpense from '@/app/actions/getBestWorstExpense';
 
+export const ExpenseStatsSkeleton = () => (
+  <div
+    className='bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm p-4 sm:p-6 rounded-2xl shadow-xl border border-gray-100/50 dark:border-gray-700/50'
+    role='status'
+    aria-label='Loading expense statistics'
+  >
+    <div className='animate-pulse' aria-hidden='true'>
+      <div className='flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6'>
+        <div className='w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 dark:bg-gray-700 rounded-xl' />
+        <div>
+          <div className='h-5 w-40 bg-gray-200 dark:bg-gray-700 rounded mb-2' />
+          <div className='h-3 w-48 bg-gray-200 dark:bg-gray-700 rounded' />
+        </div>
+      </div>
+
+      <div className='space-y-3 sm:space-y-4'>
+        <div className='bg-gray-100 dark:bg-gray-700 rounded-xl p-3 sm:p-4 border border-gray-200/50 dark:border-gray-600/50 text-center'>
+          <div className='h-3 w-40 bg-gray-200 dark:bg-gray-600 rounded mx-auto mb-3' />
+          <div className='h-8 w-32 bg-gray-200 dark:bg-gray-600 rounded mx-auto mb-3' />
+          <div className='h-6 w-48 bg-gray-200 dark:bg-gray-600 rounded-full mx-auto' />
+        </div>
+
+        <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3'>
+          {[0, 1].map((item) => (
+            <div
+              key={item}
+              className='bg-gray-100 dark:bg-gray-700 p-3 sm:p-4 rounded-xl border-l-4 border-gray-300 dark:border-gray-600'
+            >
+              <div className='flex items-center gap-2'>
+                <div className='w-6 h-6 bg-gray-200 dark:bg-gray-600 rounded-xl flex-shrink-0' />
+                <div className='flex-1'>
+                  <div className='h-3 w-16 bg-gray-200 dark:bg-gray-600 rounded mb-2' />
+                  <div className='h-6 w-24 bg-gray-200 dark:bg-gray-600 rounded' />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+);
+
 const ExpenseStats = async () => {
   try {
     // Fetch both average and range data

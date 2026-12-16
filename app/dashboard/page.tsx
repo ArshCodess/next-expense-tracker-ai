@@ -1,8 +1,8 @@
 import AddNewRecord from '@/components/AddNewRecord';
 import AIInsights from '@/components/AIInsights';
 import BudgetPanel from '@/components/BudgetPanel';
-import ExpenseStats from '@/components/ExpenseStats';
-import RecordChart from '@/components/RecordChart';
+import ExpenseStats, { ExpenseStatsSkeleton } from '@/components/ExpenseStats';
+import RecordChart, { RecordChartSkeleton } from '@/components/RecordChart';
 import RecordHistory from '@/components/RecordHistory';
 import UserInfoSkeleton from '@/components/skeletons/UserInfoSkeleton';
 import TotalExpenses from '@/components/TotalExpenses';
@@ -25,7 +25,7 @@ export default function Dashboard() {
                 <UserInfo />
               </Suspense>
             }
-            <TotalExpenses/>
+            <TotalExpenses />
             <BudgetPanel initialBudget={2000} />
           </div>
 
@@ -34,8 +34,12 @@ export default function Dashboard() {
             {/* Add New Expense */}
             <AddNewRecord />
             {/* Expense Analytics */}
-            <RecordChart />
-            <ExpenseStats />
+            <Suspense fallback={<RecordChartSkeleton/>}>
+              <RecordChart />
+            </Suspense>
+            <Suspense fallback={<ExpenseStatsSkeleton/>}>
+              <ExpenseStats />
+            </Suspense>
           </div>
         </div>
 

@@ -1,6 +1,33 @@
 import getRecords from '@/app/actions/getRecords';
 import BarChart from './BarChart'; // Ensure BarChart.tsx or BarChart.jsx exists in the same directory
 
+export const RecordChartSkeleton = () => (
+  <div
+    className='bg-white/80 dark:bg-gray-800/80 backdrop-blur-sm p-4 sm:p-6 rounded-2xl shadow-xl border border-gray-100/50 dark:border-gray-700/50'
+    role='status'
+    aria-label='Loading expense chart'
+  >
+    <div className='animate-pulse' aria-hidden='true'>
+      <div className='flex items-center gap-2 sm:gap-3 mb-4 sm:mb-6'>
+        <div className='w-8 h-8 sm:w-10 sm:h-10 bg-gray-200 dark:bg-gray-700 rounded-xl' />
+        <div>
+          <div className='h-5 w-32 bg-gray-200 dark:bg-gray-700 rounded mb-2' />
+          <div className='h-3 w-48 bg-gray-200 dark:bg-gray-700 rounded' />
+        </div>
+      </div>
+      <div className='h-48 sm:h-64 flex items-end justify-around gap-3 px-4 pb-6 border-b border-gray-200 dark:border-gray-700'>
+        {[40, 65, 50, 80, 55, 70, 45].map((height, index) => (
+          <div
+            key={index}
+            className='w-full max-w-10 bg-gray-200 dark:bg-gray-700 rounded-t-md'
+            style={{ height: `${height}%` }}
+          />
+        ))}
+      </div>
+    </div>
+  </div>
+);
+
 const RecordChart = async () => {
   const { records, error } = await getRecords();
 
