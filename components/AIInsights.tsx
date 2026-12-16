@@ -139,15 +139,15 @@ const AIInsights = () => {
   const getInsightColors = (type: string) => {
     switch (type) {
       case 'warning':
-        return 'border-l-yellow-500 bg-yellow-50 dark:bg-yellow-900/20';
+        return 'bg-yellow-50 dark:bg-yellow-900/20';
       case 'success':
-        return 'border-l-green-500 bg-green-50 dark:bg-green-900/20';
+        return 'bg-green-50 dark:bg-green-900/20';
       case 'tip':
-        return 'border-l-emerald-500 bg-emerald-50 dark:bg-emerald-900/20';
+        return 'bg-emerald-50 dark:bg-emerald-900/20';
       case 'info':
-        return 'border-l-emerald-500 bg-emerald-50 dark:bg-emerald-900/20';
+        return 'bg-emerald-50 dark:bg-emerald-900/20';
       default:
-        return 'border-l-gray-500 bg-gray-50 dark:bg-gray-800/50';
+        return 'bg-gray-50 dark:bg-gray-800/50';
     }
   };
 
@@ -287,7 +287,7 @@ const AIInsights = () => {
           return (
             <div
               key={insight.id}
-              className={`relative overflow-hidden rounded-xl p-3 sm:p-4 border-l-4 hover:shadow-lg transition-all duration-200 ${getInsightColors(
+              className={`relative overflow-hidden rounded-xl p-3 sm:p-4 border border-gray-100 dark:border-gray-700 hover:shadow-lg transition-all duration-200 ${getInsightColors(
                 insight.type
               )}`}
             >

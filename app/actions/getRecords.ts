@@ -1,9 +1,23 @@
 'use server';
 import { db } from '@/lib/db';
 import { auth } from '@clerk/nextjs/server';
+import { unstable_cache } from 'next/cache';
 import { Record } from '@/types/Record';
 
-async function getRecords(): Promise<{
+const getCachedRecords = unstable_cache(
+  async (userId: string, limit: number | null) =>
+    db.records.findMany({
+      where: { userId },
+      orderBy: {
+        date: 'desc',
+      },
+      ...(limit === null ? {} : { take: limit }),
+    }),
+  ['records'],
+  { tags: ['records'], revalidate: 3600 }
+);
+
+async function getRecords(limit: number | null = 10): Promise<{
   records?: Record[];
   error?: string;
 }> {
@@ -14,14 +28,7 @@ async function getRecords(): Promise<{
   }
 
   try {
-    const records = await db.records.findMany({
-      where: { userId },
-      orderBy: {
-        date: 'desc', // Sort by the `date` field in descending order
-      },
-      take: 10, // Limit the request to 10 records
-    });
-
+    const records = await getCachedRecords(userId, limit);
     return { records };
   } catch (error) {
     console.error('Error fetching records:', error); // Log the error

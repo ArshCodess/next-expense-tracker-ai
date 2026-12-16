@@ -3,7 +3,7 @@ import AIInsights from '@/components/AIInsights';
 import BudgetPanel from '@/components/BudgetPanel';
 import ExpenseStats, { ExpenseStatsSkeleton } from '@/components/ExpenseStats';
 import RecordChart, { RecordChartSkeleton } from '@/components/RecordChart';
-import RecordHistory from '@/components/RecordHistory';
+import RecordHistory, { RecordHistorySkeleton } from '@/components/RecordHistory';
 import UserInfoSkeleton from '@/components/skeletons/UserInfoSkeleton';
 import TotalExpenses from '@/components/TotalExpenses';
 import UserInfo from '@/components/UserInfo';
@@ -46,7 +46,9 @@ export default function Dashboard() {
         {/* Full-width sections below - mobile-friendly spacing */}
         <div className='mt-6 sm:mt-8 space-y-4 sm:space-y-6'>
           <AIInsights />
-          <RecordHistory />
+          <Suspense fallback={<RecordHistorySkeleton/>}>
+            <RecordHistory />
+          </Suspense>
         </div>
       </div>
     </main>

@@ -28,7 +28,7 @@ export const ExpenseStatsSkeleton = () => (
           {[0, 1].map((item) => (
             <div
               key={item}
-              className='bg-gray-100 dark:bg-gray-700 p-3 sm:p-4 rounded-xl border-l-4 border-gray-300 dark:border-gray-600'
+              className='bg-gray-100 dark:bg-gray-700 p-3 sm:p-4 rounded-xl border border-gray-300 dark:border-gray-600'
             >
               <div className='flex items-center gap-2'>
                 <div className='w-6 h-6 bg-gray-200 dark:bg-gray-600 rounded-xl flex-shrink-0' />
@@ -98,7 +98,7 @@ const ExpenseStats = async () => {
           {/* Expense Range */}
           <div className='grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3'>
             {/* Highest Expense */}
-            <div className='bg-red-50/80 dark:bg-red-900/20 backdrop-blur-sm p-3 sm:p-4 rounded-xl border-l-4 border-l-red-500 hover:bg-red-50 dark:hover:bg-red-900/30'>
+            <div className='bg-red-50/80 dark:bg-red-900/20 backdrop-blur-sm p-3 sm:p-4 rounded-xl border border-red-100 dark:border-red-800/50 hover:bg-red-50 dark:hover:bg-red-900/30'>
               <div className='flex items-center gap-2'>
                 <div className='w-6 h-6 bg-red-100 dark:bg-red-800 rounded-xl flex items-center justify-center flex-shrink-0'>
                   <span className='text-sm leading-none text-red-600 dark:text-red-300 font-bold'>
@@ -117,7 +117,7 @@ const ExpenseStats = async () => {
             </div>
 
             {/* Lowest Expense */}
-            <div className='bg-green-50/80 dark:bg-green-900/20 backdrop-blur-sm p-3 sm:p-4 rounded-xl border-l-4 border-l-green-500 hover:bg-green-50 dark:hover:bg-green-900/30'>
+            <div className='bg-green-50/80 dark:bg-green-900/20 backdrop-blur-sm p-3 sm:p-4 rounded-xl border border-green-100 dark:border-green-800/50 hover:bg-green-50 dark:hover:bg-green-900/30'>
               <div className='flex items-center gap-2'>
                 <div className='w-6 h-6 bg-green-100 dark:bg-green-800 rounded-xl flex items-center justify-center flex-shrink-0'>
                   <span className='text-sm leading-none text-green-600 dark:text-green-300 font-bold'>
@@ -157,7 +157,7 @@ const ExpenseStats = async () => {
             </p>
           </div>
         </div>
-        <div className='bg-red-50/80 dark:bg-red-900/20 backdrop-blur-sm p-6 rounded-xl border-l-4 border-l-red-500'>
+        <div className='bg-red-50/80 dark:bg-red-900/20 backdrop-blur-sm p-6 rounded-xl border border-red-100 dark:border-red-800/50'>
           <div className='flex items-center gap-3 mb-2'>
             <div className='w-8 h-8 bg-red-100 dark:bg-red-800 rounded-full flex items-center justify-center'>
               <span className='text-lg'>⚠️</span>

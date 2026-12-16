@@ -1,7 +1,7 @@
 'use server';
 import { auth } from '@clerk/nextjs/server';
 import { db } from '@/lib/db';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 interface RecordData {
   text: string;
@@ -79,6 +79,7 @@ async function addExpenseRecord(formData: FormData): Promise<RecordResult> {
       date: createdRecord.date?.toISOString() || date,
     };
 
+    revalidateTag('records');
     revalidatePath('/dashboard');
 
     return { data: recordData };

@@ -286,10 +286,10 @@ const AddRecord = () => {
       {/* Alert Message */}
       {alertMessage && (
         <div
-          className={`mt-4 p-3 rounded-xl border-l-4 backdrop-blur-sm ${
+          className={`mt-4 p-3 rounded-xl border backdrop-blur-sm ${
             alertType === 'success'
-              ? 'bg-green-50/80 dark:bg-green-900/20 border-l-green-500 text-green-800 dark:text-green-200'
-              : 'bg-red-50/80 dark:bg-red-900/20 border-l-red-500 text-red-800 dark:text-red-200'
+              ? 'bg-green-50/80 dark:bg-green-900/20 border-green-200 dark:border-green-800 text-green-800 dark:text-green-200'
+              : 'bg-red-50/80 dark:bg-red-900/20 border-red-200 dark:border-red-800 text-red-800 dark:text-red-200'
           }`}
         >
           <div className='flex items-center gap-2'>

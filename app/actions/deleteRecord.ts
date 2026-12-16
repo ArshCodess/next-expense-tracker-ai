@@ -1,7 +1,7 @@
 'use server';
 import { db } from '@/lib/db';
 import { auth } from '@clerk/nextjs/server';
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 
 async function deleteRecord(recordId: string): Promise<{
   message?: string;
@@ -21,6 +21,7 @@ async function deleteRecord(recordId: string): Promise<{
       },
     });
 
+    revalidateTag('records');
     revalidatePath('/');
 
     return { message: 'Record deleted' };
