@@ -154,9 +154,7 @@ export async function categorizeExpense(description: string): Promise<string> {
     const category = completion.text?.trim();
 
     const validCategories = expenseCategories.map((option) => option.value);
-    const finalCategory = validCategories.includes(category || '')
-      ? category!
-      : 'Other';
+    const finalCategory = validCategories.find((option) => option === category) || 'Other';
     return finalCategory;
   } catch (error) {
     console.error('❌ Error categorizing expense:', error);
