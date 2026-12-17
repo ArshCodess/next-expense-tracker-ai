@@ -16,7 +16,7 @@ async function getBestWorstExpense(): Promise<{
   try {
     // Fetch all records for the authenticated user
     const records = await db.records.findMany({
-      where: { userId },
+      where: { userId, status: 'PAID' },
       select: { amount: true }, // Fetch only the `amount` field for efficiency
     });
 

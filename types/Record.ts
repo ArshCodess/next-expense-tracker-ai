@@ -6,4 +6,5 @@ export interface Record {
   category: string;
   userId: string;
   createdAt: Date;
+  status?: string;
 }

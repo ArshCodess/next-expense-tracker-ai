@@ -18,7 +18,7 @@ async function getTotalExpenses(): Promise<{
 
     try {
         const records = await db.records.findMany({
-            where: { userId },
+            where: { userId, status: 'PAID' },
             orderBy: {
                 date: 'desc', // Sort by the `date` field in descending order
             },

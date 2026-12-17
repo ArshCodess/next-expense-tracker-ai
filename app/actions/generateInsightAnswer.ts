@@ -18,6 +18,7 @@ export async function generateInsightAnswer(question: string): Promise<string> {
     const expenses = await db.records.findMany({
       where: {
         userId: user.clerkUserId,
+        status: 'PAID',
         createdAt: {
           gte: thirtyDaysAgo,
         },

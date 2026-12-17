@@ -7,7 +7,7 @@ import { Record } from '@/types/Record';
 const getCachedRecords = unstable_cache(
   async (userId: string, limit: number | null) =>
     db.records.findMany({
-      where: { userId },
+      where: { userId, status: 'PAID' },
       orderBy: {
         date: 'desc',
       },

@@ -15,7 +15,7 @@ async function getUserRecord(): Promise<{
 
   try {
     const records = await db.records.findMany({
-      where: { userId },
+      where: { userId, status: 'PAID' },
     });
 
     const record = records.reduce((sum, record) => sum + record.amount, 0);

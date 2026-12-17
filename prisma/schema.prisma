@@ -25,6 +25,7 @@ model Records{
   amount Float
   category String @default("Other")
   date DateTime @default(now())
+  status String @default("PAID")
   userId String
   user User @relation(fields: [userId],references: [clerkUserId], onDelete: Cascade)
   createdAt DateTime @default(now())
