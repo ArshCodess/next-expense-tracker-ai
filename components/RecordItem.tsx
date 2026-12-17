@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { Record } from '@/types/Record';
 import deleteRecord from '@/app/actions/deleteRecord';
+import { dispatchExpenseRecordChange } from '@/lib/expenseRecordEvents';
 
 // Helper function to get category emoji
 const getCategoryEmoji = (category: string) => {
@@ -25,11 +26,30 @@ const getCategoryEmoji = (category: string) => {
 
 const RecordItem = ({ record }: { record: Record }) => {
   const [isLoading, setIsLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const handleDeleteRecord = async (recordId: string) => {
-    setIsLoading(true); // Show loading spinner
-    await deleteRecord(recordId); // Perform delete operation
-    setIsLoading(false); // Hide loading spinner
+    setIsLoading(true);
+    setDeleteError('');
+    try {
+      const result = await deleteRecord(recordId);
+      if (result.error) {
+        setDeleteError(result.error);
+        return;
+      }
+      if (result.message) {
+        dispatchExpenseRecordChange({
+          type: 'deleted',
+          record: {
+            id: record.id,
+            amount: record.amount,
+            date: record.date,
+          },
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -91,6 +111,11 @@ const RecordItem = ({ record }: { record: Record }) => {
         <div className='text-xs sm:text-sm text-gray-600 dark:text-gray-400 mt-2'>
           <p className='truncate break-words line-clamp-2'>{record?.text}</p>
         </div>
+        {deleteError && (
+          <p role='alert' className='mt-2 text-xs text-red-600 dark:text-red-300'>
+            {deleteError}
+          </p>
+        )}
       </div>
     </li>
   );

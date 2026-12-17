@@ -2,8 +2,9 @@
 import { db } from '@/lib/db';
 import { auth } from '@clerk/nextjs/server';
 import { Record } from '@/types/Record';
+import { getSalaryCycleRange, isDateInRange } from '@/lib/monthCycle';
 
-async function getTotalExpenses(): Promise<{
+async function getTotalExpenses(monthStartDay = 1): Promise<{
     records?: Record[];
     daily?: Record[];
     monthly?: Record[];
@@ -26,15 +27,14 @@ async function getTotalExpenses(): Promise<{
 
         const today = new Date();
         const todayDateStr = today.toDateString();
-        const todayMonth = today.getMonth();
         const todayYear = today.getFullYear();
+        const salaryCycle = getSalaryCycleRange(today, monthStartDay);
 
         const daily = records.filter(record => new Date(record.date).toDateString() === todayDateStr);
 
-        const monthly = records.filter(record => {
-            const date = new Date(record.date);
-            return date.getMonth() === todayMonth && date.getFullYear() === todayYear;
-        });
+        const monthly = records.filter(record =>
+            isDateInRange(record.date, salaryCycle)
+        );
 
         const yearly = records.filter(record => new Date(record.date).getFullYear() === todayYear);
 

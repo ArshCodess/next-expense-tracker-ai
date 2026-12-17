@@ -29,7 +29,7 @@ export const RecordChartSkeleton = () => (
 );
 
 const RecordChart = async () => {
-  const { records, error } = await getRecords();
+  const { records, error } = await getRecords(null);
 
   if (error) {
     return (
@@ -43,7 +43,7 @@ const RecordChart = async () => {
               Expense Chart
             </h3>
             <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
-              Visual representation of your spending
+              Spending during your current salary cycle
             </p>
           </div>
         </div>
@@ -74,7 +74,7 @@ const RecordChart = async () => {
               Expense Chart
             </h3>
             <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
-              Visual representation of your spending
+              Spending during your current salary cycle
             </p>
           </div>
         </div>
@@ -105,7 +105,7 @@ const RecordChart = async () => {
             Expense Chart
           </h3>
           <p className='text-xs text-gray-500 dark:text-gray-400 mt-0.5'>
-            Visual representation of your spending
+            Spending during your current salary cycle
           </p>
         </div>
       </div>

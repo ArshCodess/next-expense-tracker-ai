@@ -1,4 +1,5 @@
 import { GoogleGenAI } from '@google/genai';
+import { expenseCategories } from '@/lib/expenseCategories';
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
 interface RawInsight {
   type?: string;
@@ -25,6 +26,9 @@ export interface AIInsight {
   action?: string;
   confidence: number;
 }
+
+export const AI_ANSWER_FALLBACK =
+  "I'm unable to provide a detailed answer at the moment. Please try refreshing the insights or check your connection.";
 
 export async function generateExpenseInsights(
   expenses: ExpenseRecord[]
@@ -149,23 +153,14 @@ export async function categorizeExpense(description: string): Promise<string> {
 
     const category = completion.text?.trim();
 
-    const validCategories = [
-      'Food',
-      'Transportation',
-      'Entertainment',
-      'Shopping',
-      'Bills',
-      'Healthcare',
-      'Other',
-    ];
-
+    const validCategories = expenseCategories.map((option) => option.value);
     const finalCategory = validCategories.includes(category || '')
       ? category!
       : 'Other';
     return finalCategory;
   } catch (error) {
     console.error('❌ Error categorizing expense:', error);
-    return 'Other';
+    throw error;
   }
 }
 
@@ -212,6 +207,6 @@ export async function generateAIAnswer(
     return response.trim();
   } catch (error) {
     console.error('❌ Error generating AI answer:', error);
-    return "I'm unable to provide a detailed answer at the moment. Please try refreshing the insights or check your connection.";
+    return AI_ANSWER_FALLBACK;
   }
 }

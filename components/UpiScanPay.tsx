@@ -2,8 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@clerk/nextjs';
 import type { Html5Qrcode } from 'html5-qrcode';
+import jsQR from 'jsqr';
 import { expenseCategories } from '@/lib/expenseCategories';
+import { dispatchExpenseRecordChange } from '@/lib/expenseRecordEvents';
 
 type DeviceOS = 'Android' | 'iOS' | 'Desktop';
 type Screen = 'scan' | 'details' | 'error' | 'success' | 'failed';
@@ -133,13 +136,47 @@ const getDeviceOS = (): DeviceOS => {
   return 'Desktop';
 };
 
+const decodeQrFromImage = async (file: File): Promise<string | null> => {
+  const imageUrl = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = imageUrl;
+    await image.decode();
+
+    const scale = Math.min(
+      1,
+      2200 / Math.max(image.naturalWidth, image.naturalHeight)
+    );
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    if (!context) {
+      throw new Error('Your browser could not process this QR image.');
+    }
+
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const imageData = context.getImageData(0, 0, canvas.width, canvas.height);
+    return (
+      jsQR(imageData.data, imageData.width, imageData.height, {
+        inversionAttempts: 'attemptBoth',
+      })?.data ?? null
+    );
+  } finally {
+    URL.revokeObjectURL(imageUrl);
+  }
+};
+
 export default function UpiScanPay() {
   const router = useRouter();
+  const { isLoaded, isSignedIn } = useAuth();
   const scannerRef = useRef<Html5Qrcode | null>(null);
+  const decodedTextHandledRef = useRef(false);
   const [isOpen, setIsOpen] = useState(false);
   const [screen, setScreen] = useState<Screen>('scan');
   const [deviceOS, setDeviceOS] = useState<DeviceOS>('Desktop');
   const [isStartingScanner, setIsStartingScanner] = useState(false);
+  const [isImageScanning, setIsImageScanning] = useState(false);
   const [scannerError, setScannerError] = useState('');
   const [payment, setPayment] = useState<UpiPayment | null>(null);
   const [amount, setAmount] = useState('');
@@ -174,50 +211,125 @@ export default function UpiScanPay() {
     setDeviceOS(getDeviceOS());
   }, []);
 
+  const handleDecodedText = useCallback(
+    async (decodedText: string) => {
+      if (decodedTextHandledRef.current) return;
+      decodedTextHandledRef.current = true;
+      await stopScanner();
+      try {
+        const parsedPayment = parseUpiPayment(decodedText);
+        setPayment(parsedPayment);
+        setAmount(parsedPayment.params.get('am') ?? '');
+        setDescription(
+          parsedPayment.params.get('tn') ??
+            (parsedPayment.pn ? `Payment to ${parsedPayment.pn}` : '')
+        );
+        setCategory('Other');
+        setDate(localDate());
+        setNotice('');
+        setScreen('details');
+      } catch (error) {
+        setScannerError(
+          error instanceof Error ? error.message : 'Unable to read this QR code.'
+        );
+        setScreen('error');
+      }
+    },
+    [stopScanner]
+  );
+
   useEffect(() => {
     if (!isOpen || screen !== 'scan') return;
 
     let cancelled = false;
     let activeScanner: Html5Qrcode | null = null;
+    let frameId: number | null = null;
+    let lastFrameScanAt = 0;
+    let frameDecodeErrorReported = false;
+    const frameCanvas = document.createElement('canvas');
+    const frameContext = frameCanvas.getContext('2d', {
+      willReadFrequently: true,
+    });
     setIsStartingScanner(true);
     setScannerError('');
 
     const startScanner = async () => {
       try {
-        const { Html5Qrcode } = await import('html5-qrcode');
+        const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import(
+          'html5-qrcode'
+        );
         if (cancelled) return;
-        const scanner = new Html5Qrcode('upi-qr-reader', false);
+        const scanner = new Html5Qrcode('upi-qr-reader', {
+          verbose: false,
+          formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+        });
         activeScanner = scanner;
         scannerRef.current = scanner;
         await scanner.start(
           { facingMode: 'environment' },
-          { fps: 10, qrbox: { width: 240, height: 240 } },
+          {
+            fps: 15,
+          },
           async (decodedText) => {
             if (cancelled) return;
-            await stopScanner();
-            try {
-              const parsedPayment = parseUpiPayment(decodedText);
-              setPayment(parsedPayment);
-              setAmount(parsedPayment.params.get('am') ?? '');
-              setDescription(
-                parsedPayment.params.get('tn') ??
-                  (parsedPayment.pn ? `Payment to ${parsedPayment.pn}` : '')
-              );
-              setCategory('Other');
-              setDate(localDate());
-              setNotice('');
-              setScreen('details');
-            } catch (error) {
-              setScannerError(
-                error instanceof Error
-                  ? error.message
-                  : 'Unable to read this QR code.'
-              );
-              setScreen('error');
-            }
+            await handleDecodedText(decodedText);
           },
           () => undefined
         );
+        const scanCameraFrame = () => {
+          if (cancelled) return;
+          const now = performance.now();
+          if (
+            frameContext &&
+            now - lastFrameScanAt >= 300
+          ) {
+            lastFrameScanAt = now;
+            const video =
+              document.querySelector<HTMLVideoElement>(
+                '#upi-qr-reader video'
+              );
+            if (
+              video &&
+              video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA &&
+              video.videoWidth > 0 &&
+              video.videoHeight > 0
+            ) {
+              const scale = Math.min(1, 1280 / video.videoWidth);
+              const width = Math.max(1, Math.round(video.videoWidth * scale));
+              const height = Math.max(1, Math.round(video.videoHeight * scale));
+              if (frameCanvas.width !== width || frameCanvas.height !== height) {
+                frameCanvas.width = width;
+                frameCanvas.height = height;
+              }
+              try {
+                frameContext.drawImage(video, 0, 0, width, height);
+                const imageData = frameContext.getImageData(
+                  0,
+                  0,
+                  width,
+                  height
+                );
+                const decoded = jsQR(
+                  imageData.data,
+                  width,
+                  height,
+                  { inversionAttempts: 'attemptBoth' }
+                );
+                if (decoded) {
+                  void handleDecodedText(decoded.data);
+                  return;
+                }
+              } catch (error) {
+                if (!frameDecodeErrorReported) {
+                  frameDecodeErrorReported = true;
+                  console.error('Unable to decode a live camera frame:', error);
+                }
+              }
+            }
+          }
+          frameId = window.requestAnimationFrame(scanCameraFrame);
+        };
+        frameId = window.requestAnimationFrame(scanCameraFrame);
         if (cancelled) {
           try {
             if (scanner.isScanning) await scanner.stop();
@@ -252,9 +364,10 @@ export default function UpiScanPay() {
     void startScanner();
     return () => {
       cancelled = true;
+      if (frameId !== null) window.cancelAnimationFrame(frameId);
       void stopScanner();
     };
-  }, [isOpen, screen, stopScanner]);
+  }, [handleDecodedText, isOpen, screen, stopScanner]);
 
   useEffect(() => {
     let wasHidden = false;
@@ -283,9 +396,58 @@ export default function UpiScanPay() {
       document.removeEventListener('visibilitychange', showReturnConfirmation);
   }, []);
 
+  const handleImageScan = async (
+    event: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    setIsImageScanning(true);
+    decodedTextHandledRef.current = false;
+    setScannerError('');
+    try {
+    await stopScanner();
+    const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import(
+      'html5-qrcode'
+    );
+    const imageScanner = new Html5Qrcode('upi-qr-file-reader', {
+      verbose: false,
+      formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
+    });
+    try {
+      let decodedText: string | null;
+      try {
+        decodedText = await imageScanner.scanFile(file, false);
+      } catch {
+        decodedText = await decodeQrFromImage(file);
+      }
+      if (!decodedText) {
+        throw new Error(
+          'Could not read a QR code from this image. Try a sharper, well-lit image or scan with the camera.'
+        );
+      }
+      await handleDecodedText(decodedText);
+    } finally {
+      imageScanner.clear();
+    }
+    } catch (error) {
+    setScannerError(
+      error instanceof Error
+        ? error.message
+        : 'Unable to scan a QR code from this image.'
+    );
+    setScreen('error');
+    } finally {
+    setIsImageScanning(false);
+    }
+  };
+
   const openScanner = () => {
+    decodedTextHandledRef.current = false;
     setScreen('scan');
     setScannerError('');
+    setPayment(null);
     setNotice('');
     setIsOpen(true);
   };
@@ -407,6 +569,14 @@ export default function UpiScanPay() {
         const body: { error?: string } = await response.json();
         throw new Error(body.error ?? 'Unable to save the transaction.');
       }
+      dispatchExpenseRecordChange({
+        type: 'added',
+        record: {
+          id: transaction.id,
+          amount: transaction.amount,
+          date: transaction.date,
+        },
+      });
       setScreen('success');
       setNotice(
         copyPayee
@@ -448,6 +618,14 @@ export default function UpiScanPay() {
       localStorage.removeItem(pendingStorageKey);
       setPendingReturn(null);
       if (status === 'PAID') {
+        dispatchExpenseRecordChange({
+          type: 'added',
+          record: {
+            id: pending.transaction.id,
+            amount: pending.transaction.amount,
+            date: pending.transaction.date,
+          },
+        });
         setScreen('success');
         setNotice('Payment marked as paid and added to your expense records.');
         router.refresh();
@@ -505,13 +683,17 @@ export default function UpiScanPay() {
       { id: 'upi', label: 'Other UPI app' },
     ];
 
+  if (isLoaded && !isSignedIn) return null;
+
   return (
     <>
       <button
         type='button'
         onClick={openScanner}
-        aria-label='Open Scan and Pay'
-        className='fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 via-green-500 to-teal-500 px-5 py-3 text-sm font-bold text-white shadow-2xl shadow-emerald-900/30 transition hover:scale-105 active:scale-95 sm:bottom-7'
+        aria-label={isLoaded ? 'Open Scan and Pay' : 'Scan and Pay loading'}
+        aria-busy={!isLoaded}
+        disabled={!isLoaded}
+        className='fixed bottom-5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full bg-gradient-to-r from-emerald-600 via-green-500 to-teal-500 px-5 py-3 text-sm font-bold text-white shadow-2xl shadow-emerald-900/30 transition hover:scale-105 active:scale-95 disabled:cursor-wait disabled:opacity-80 sm:bottom-7'
       >
         <svg
           className='h-5 w-5'
@@ -524,7 +706,7 @@ export default function UpiScanPay() {
           <path d='M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3' />
           <path d='M7 7h3v3H7zM14 7h3v3h-3zM7 14h3v3H7zM14 14h1m2 0v3m-3 0h1' />
         </svg>
-        <span>Scan &amp; Pay</span>
+        <span>{isLoaded ? 'Scan & Pay' : 'Loading Scan & Pay…'}</span>
       </button>
 
       {isOpen && (
@@ -569,6 +751,7 @@ export default function UpiScanPay() {
                     id='upi-qr-reader'
                     className='min-h-72 overflow-hidden text-sm text-white'
                   />
+                  <div id='upi-qr-file-reader' className='hidden' />
                 </div>
                 {isStartingScanner && (
                   <p className='mt-3 text-center text-sm text-gray-600 dark:text-gray-300'>
@@ -576,8 +759,18 @@ export default function UpiScanPay() {
                   </p>
                 )}
                 <p className='mt-3 text-center text-xs text-gray-500 dark:text-gray-400'>
-                  Point your rear camera at a UPI payment QR code.
+                  Hold the QR code centered and in focus; avoid glare.
                 </p>
+                <label className='mt-3 flex cursor-pointer items-center justify-center rounded-xl border border-emerald-200 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-900/30'>
+                  {isImageScanning ? 'Reading QR image…' : 'Choose a QR image'}
+                  <input
+                    type='file'
+                    accept='image/*'
+                    onChange={(event) => void handleImageScan(event)}
+                    disabled={isImageScanning}
+                    className='sr-only'
+                  />
+                </label>
               </div>
             )}
 

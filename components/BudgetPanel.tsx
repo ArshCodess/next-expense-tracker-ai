@@ -1,6 +1,9 @@
 'use client';
 import getTotalExpenses from '@/app/actions/getTotalExpense';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMonthStartPreference } from '@/contexts/MonthStartContext';
+import { isInCurrentSalaryCycle } from '@/lib/monthCycle';
+import { subscribeToExpenseRecordChanges } from '@/lib/expenseRecordEvents';
 
 type BudgetStatus = 'safe' | 'warning' | 'over';
 
@@ -38,6 +41,8 @@ const BudgetPanel = ({
   const [input, setInput] = useState<string>(String(initialBudget));
   const [currentSpent, setCurrentSpent] = useState(0);
   const liveRef = useRef<HTMLDivElement>(null);
+  const { monthStartDay, isLoaded: monthStartLoaded } =
+    useMonthStartPreference();
 
   const spent = Math.max(0, currentSpent);
   const remaining = Math.max(0, budget - spent);
@@ -49,18 +54,31 @@ const BudgetPanel = ({
   }, [budget, spent]);
 
   useEffect(() => {
-    getSpent()
     if (localStorage.getItem("budget")) {
       setBudget(Number(localStorage.getItem("budget")))
     }
   }, [])
 
-  const getSpent = async () => {
-    const { monthly} = await getTotalExpenses();
-    const totalMonthlyExpense = monthly?.reduce((acc, record) => acc + record.amount, 0) || 0;
-    setCurrentSpent(totalMonthlyExpense)
-    setIsLoading(false)
-  }
+  const getSpent = useCallback(async () => {
+    const { monthly } = await getTotalExpenses(monthStartDay);
+    const totalMonthlyExpense =
+      monthly?.reduce((acc, record) => acc + record.amount, 0) || 0;
+    setCurrentSpent(totalMonthlyExpense);
+    setIsLoading(false);
+  }, [monthStartDay]);
+
+  useEffect(() => {
+    if (monthStartLoaded) void getSpent();
+  }, [getSpent, monthStartLoaded]);
+
+  useEffect(() => {
+    if (!monthStartLoaded) return;
+    return subscribeToExpenseRecordChanges(({ type, record }) => {
+      if (!isInCurrentSalaryCycle(record.date, monthStartDay)) return;
+      const difference = type === 'added' ? record.amount : -record.amount;
+      setCurrentSpent((spent) => Math.max(0, spent + difference));
+    });
+  }, [monthStartDay, monthStartLoaded]);
 
   const handleUpdate = () => {
     const next = Math.max(0, Math.floor(Number(input) || 0));

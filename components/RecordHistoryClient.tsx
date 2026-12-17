@@ -3,6 +3,12 @@
 import { useState } from 'react';
 import type { Record } from '@/types/Record';
 import RecordItem from './RecordItem';
+import { useMonthStartPreference } from '@/contexts/MonthStartContext';
+import {
+  getSalaryCycleRange,
+  getSalaryCycleRangeForMonth,
+  isDateInRange,
+} from '@/lib/monthCycle';
 
 type HistoryFilter =
   | 'all'
@@ -13,9 +19,9 @@ type HistoryFilter =
 
 const filterOptions: { value: HistoryFilter; label: string }[] = [
   { value: 'all', label: 'All records' },
-  { value: 'current-month', label: 'This month' },
-  { value: 'previous-month', label: 'Last month' },
-  { value: 'specific-month', label: 'Choose month' },
+  { value: 'current-month', label: 'This cycle' },
+  { value: 'previous-month', label: 'Last cycle' },
+  { value: 'specific-month', label: 'Choose cycle' },
   { value: 'latest', label: 'Latest N' },
 ];
 
@@ -25,36 +31,38 @@ const getCurrentMonth = () => {
 };
 
 const RecordHistoryClient = ({ records }: { records: Record[] }) => {
+  const { monthStartDay } = useMonthStartPreference();
   const [filter, setFilter] = useState<HistoryFilter>('current-month');
   const [month, setMonth] = useState(getCurrentMonth);
   const [limit, setLimit] = useState('10');
 
-  const currentMonthKey = getCurrentMonth();
   const parsedLimit = Number(limit);
   const hasValidLimit = Number.isInteger(parsedLimit) && parsedLimit > 0;
-  const previousMonth = new Date();
-  previousMonth.setDate(1);
-  previousMonth.setMonth(previousMonth.getMonth() - 1);
-  const previousMonthKey = `${previousMonth.getFullYear()}-${String(
-    previousMonth.getMonth() + 1
-  ).padStart(2, '0')}`;
+  const currentCycle = getSalaryCycleRange(new Date(), monthStartDay);
+  const previousCycle = getSalaryCycleRange(
+    new Date(currentCycle.start.getTime() - 1),
+    monthStartDay
+  );
+  const selectedMonth = month.split('-').map(Number);
+  const selectedCycle =
+    selectedMonth.length === 2 && selectedMonth.every(Number.isFinite)
+      ? getSalaryCycleRangeForMonth(
+          selectedMonth[0],
+          selectedMonth[1] - 1,
+          monthStartDay
+        )
+      : null;
 
   const filteredRecords = records.filter((record) => {
-    const recordDate = new Date(record.date);
-    if (Number.isNaN(recordDate.getTime())) return false;
-    const recordMonthKey = `${recordDate.getFullYear()}-${String(
-      recordDate.getMonth() + 1
-    ).padStart(2, '0')}`;
-
     if (filter === 'current-month') {
-      return recordMonthKey === currentMonthKey;
+      return isDateInRange(record.date, currentCycle);
     }
     if (filter === 'previous-month') {
-      return recordMonthKey === previousMonthKey;
+      return isDateInRange(record.date, previousCycle);
     }
 
     if (filter === 'specific-month') {
-      return month !== '' && recordMonthKey === month;
+      return selectedCycle !== null && isDateInRange(record.date, selectedCycle);
     }
 
     return true;

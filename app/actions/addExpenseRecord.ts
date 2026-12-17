@@ -4,10 +4,13 @@ import { db } from '@/lib/db';
 import { revalidatePath, revalidateTag } from 'next/cache';
 
 interface RecordData {
+  id: string;
   text: string;
   amount: number;
   category: string;
   date: string; // Added date field
+  createdAt: string;
+  userId: string;
 }
 
 interface RecordResult {
@@ -73,10 +76,13 @@ async function addExpenseRecord(formData: FormData): Promise<RecordResult> {
     });
 
     const recordData: RecordData = {
+      id: createdRecord.id,
       text: createdRecord.text,
       amount: createdRecord.amount,
       category: createdRecord.category,
       date: createdRecord.date?.toISOString() || date,
+      createdAt: createdRecord.createdAt.toISOString(),
+      userId: createdRecord.userId,
     };
 
     revalidateTag('records');

@@ -2,7 +2,12 @@
 
 import { checkUser } from '@/lib/checkUser';
 import { db } from '@/lib/db';
-import { generateAIAnswer, ExpenseRecord } from '@/lib/ai';
+import {
+  AI_ANSWER_FALLBACK,
+  generateAIAnswer,
+  type ExpenseRecord,
+} from '@/lib/ai';
+import { getOrCreateLastAICall } from '@/lib/aiCallCache';
 
 export async function generateInsightAnswer(question: string): Promise<string> {
   try {
@@ -39,8 +44,24 @@ export async function generateInsightAnswer(question: string): Promise<string> {
     }));
 
     // Generate AI answer
-    const answer = await generateAIAnswer(question, expenseData);
-    return answer;
+    const normalizedQuestion = question.trim().replace(/\s+/g, ' ');
+    return await getOrCreateLastAICall(
+      user.clerkUserId,
+      'insight-answer',
+      {
+        version: 1,
+        question: normalizedQuestion,
+        expenses: expenseData.map(({ amount, category, description, date }) => ({
+          amount,
+          category,
+          description,
+          date,
+        })),
+      },
+      () => generateAIAnswer(normalizedQuestion, expenseData),
+      (value): string | null => (typeof value === 'string' ? value : null),
+      (answer) => answer !== AI_ANSWER_FALLBACK
+    );
   } catch (error) {
     console.error('Error generating insight answer:', error);
     return "I'm unable to provide a detailed answer at the moment. Please try refreshing the insights or check your connection.";

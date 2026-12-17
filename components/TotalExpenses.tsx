@@ -1,6 +1,9 @@
 'use client';
 import getTotalExpenses from '@/app/actions/getTotalExpense';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useMonthStartPreference } from '@/contexts/MonthStartContext';
+import { isInCurrentSalaryCycle } from '@/lib/monthCycle';
+import { subscribeToExpenseRecordChanges } from '@/lib/expenseRecordEvents';
 
 // Skeleton loader component for TotalExpenses
 export const TotalExpensesSkeleton = () => (
@@ -32,7 +35,7 @@ const TotalExpenses = () => {
     type ExpenseKey = 'year' | 'monthly' | 'daily';
     const TAB_OPTIONS: { label: string; key: ExpenseKey; icon: string }[] = [
         { label: 'Year', key: 'year', icon: '📈' },
-        { label: 'Month Wise', key: 'monthly', icon: '📅' },
+        { label: 'Cycle Wise', key: 'monthly', icon: '📅' },
         { label: 'Day Wise', key: 'daily', icon: '📜' },
     ];
     const [expense, setExpense] = useState<ExpenseFreq>({
@@ -42,11 +45,11 @@ const TotalExpenses = () => {
     })
     const [isloading, setIsLoading] = useState(true);
     const [activeTab, setActiveTab] = useState<ExpenseKey>('year');
-    useEffect(() => {
-        getExp()
-    },[])
-    async function getExp() {
-        const { daily, monthly, yearly } = await getTotalExpenses();
+    const { monthStartDay, isLoaded: monthStartLoaded } =
+        useMonthStartPreference();
+
+    const getExp = useCallback(async () => {
+        const { daily, monthly, yearly } = await getTotalExpenses(monthStartDay);
         const totalDailyExpense = daily?.reduce((acc, record) => acc + record.amount, 0) || 0;
         const totalMonthlyExpense = monthly?.reduce((acc, record) => acc + record.amount, 0) || 0;
         const totalYearlyExpense = yearly?.reduce((acc, record) => acc + record.amount, 0) || 0;
@@ -56,7 +59,39 @@ const TotalExpenses = () => {
             monthly:totalMonthlyExpense
         })
         setIsLoading(false)
-    }
+    }, [monthStartDay]);
+
+    useEffect(() => {
+        if (monthStartLoaded) void getExp();
+    }, [getExp, monthStartLoaded]);
+
+    useEffect(() => {
+        if (!monthStartLoaded) return;
+        return subscribeToExpenseRecordChanges(({ type, record }) => {
+            const difference = type === 'added' ? record.amount : -record.amount;
+            const changedDate = new Date(record.date);
+            const today = new Date();
+            const changeToday = changedDate.toDateString() === today.toDateString();
+            const changeThisYear =
+                changedDate.getFullYear() === today.getFullYear();
+            const changeThisCycle = isInCurrentSalaryCycle(
+                record.date,
+                monthStartDay
+            );
+
+            setExpense((current) => ({
+                daily: changeToday
+                    ? Math.max(0, current.daily + difference)
+                    : current.daily,
+                monthly: changeThisCycle
+                    ? Math.max(0, current.monthly + difference)
+                    : current.monthly,
+                year: changeThisYear
+                    ? Math.max(0, current.year + difference)
+                    : current.year,
+            }));
+        });
+    }, [monthStartDay, monthStartLoaded]);
     if( isloading)
         return <TotalExpensesSkeleton/>;
     return (
@@ -87,7 +122,7 @@ const TotalExpenses = () => {
                     </div>
                     <div className="text-sm text-gray-600 dark:text-gray-400">
                         {activeTab === 'year' && 'All-time expense total'}
-                        {activeTab === 'monthly' && 'Expense for current month'}
+                        {activeTab === 'monthly' && 'Expense for current salary cycle'}
                         {activeTab === 'daily' && 'Expense for today'}
                     </div>
                 </div>

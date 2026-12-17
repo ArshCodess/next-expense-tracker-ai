@@ -1,7 +1,34 @@
 'use server';
 import { checkUser } from '@/lib/checkUser';
 import { db } from '@/lib/db';
-import { generateExpenseInsights, AIInsight, ExpenseRecord } from '@/lib/ai';
+import {
+  generateExpenseInsights,
+  type AIInsight,
+  type ExpenseRecord,
+} from '@/lib/ai';
+import { getOrCreateLastAICall } from '@/lib/aiCallCache';
+
+const isAIInsight = (value: unknown): value is AIInsight => {
+  if (typeof value !== 'object' || value === null) return false;
+  if (
+    !('id' in value) ||
+    typeof value.id !== 'string' ||
+    !('type' in value) ||
+    !['warning', 'info', 'success', 'tip'].includes(String(value.type)) ||
+    !('title' in value) ||
+    typeof value.title !== 'string' ||
+    !('message' in value) ||
+    typeof value.message !== 'string' ||
+    !('confidence' in value) ||
+    typeof value.confidence !== 'number'
+  ) {
+    return false;
+  }
+  return !('action' in value) || typeof value.action === 'string';
+};
+
+const decodeInsights = (value: unknown): AIInsight[] | null =>
+  Array.isArray(value) && value.every(isAIInsight) ? value : null;
 
 export async function getAIInsights(): Promise<AIInsight[]> {
   try {
@@ -62,8 +89,22 @@ export async function getAIInsights(): Promise<AIInsight[]> {
     }));
 
     // Generate AI insights
-    const insights = await generateExpenseInsights(expenseData);
-    return insights;
+    return await getOrCreateLastAICall(
+      user.clerkUserId,
+      'expense-insights',
+      {
+        version: 1,
+        expenses: expenseData.map(({ amount, category, description, date }) => ({
+          amount,
+          category,
+          description,
+          date,
+        })),
+      },
+      () => generateExpenseInsights(expenseData),
+      decodeInsights,
+      (insights) => !insights.some((insight) => insight.id.startsWith('fallback-'))
+    );
   } catch (error) {
     console.error('Error getting AI insights:', error);
 

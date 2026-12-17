@@ -6,7 +6,7 @@ import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import { ThemeProvider } from '@/contexts/ThemeContext';
 import UpiScanPay from '@/components/UpiScanPay';
-import { SignedIn } from '@clerk/nextjs';
+import { MonthStartProvider } from '@/contexts/MonthStartContext';
 
 const geistSans = Geist({
   variable: '--font-geist-sans',
@@ -53,12 +53,12 @@ export default function RootLayout({
       >
         <ThemeProvider>
             <ClerkThemeProvider>
-              <Navbar />
-              {children}
-              <SignedIn>
+              <MonthStartProvider>
+                <Navbar />
+                {children}
                 <UpiScanPay />
-              </SignedIn>
-              <Footer />
+                <Footer />
+              </MonthStartProvider>
             </ClerkThemeProvider>
         </ThemeProvider>
       </body>

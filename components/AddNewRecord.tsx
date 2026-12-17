@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import addExpenseRecord from '@/app/actions/addExpenseRecord';
 import { suggestCategory } from '@/app/actions/suggestCategory';
 import { expenseCategories } from '@/lib/expenseCategories';
+import { dispatchExpenseRecordChange } from '@/lib/expenseRecordEvents';
 
 const AddRecord = () => {
   const formRef = useRef<HTMLFormElement>(null);
@@ -24,12 +25,18 @@ const AddRecord = () => {
     formData.set('amount', parseFloat(amount || '0').toString()); // Add the amount value to the form data
     formData.set('category', category); // Add the selected category to the form data
 
-    const { error } = await addExpenseRecord(formData); // Removed `data` since it's unused
+    const { error, data } = await addExpenseRecord(formData);
 
     if (error) {
       setAlertMessage(`Error: ${error}`);
       setAlertType('error'); // Set alert type to error
     } else {
+      if (data) {
+        dispatchExpenseRecordChange({
+          type: 'added',
+          record: { id: data.id, amount: data.amount, date: data.date },
+        });
+      }
       setAlertMessage('Expense record added successfully!');
       setAlertType('success'); // Set alert type to success
       formRef.current?.reset();

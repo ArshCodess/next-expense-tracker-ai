@@ -12,6 +12,8 @@ import {
 } from 'chart.js';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useState, useEffect } from 'react';
+import { useMonthStartPreference } from '@/contexts/MonthStartContext';
+import { getSalaryCycleRange, isDateInRange } from '@/lib/monthCycle';
 
 // Register Chart.js components
 ChartJS.register(
@@ -32,6 +34,7 @@ interface Record {
 
 const BarChart = ({ records }: { records: Record[] }) => {
   const { theme } = useTheme();
+  const { monthStartDay } = useMonthStartPreference();
   const isDark = theme === 'dark';
   const [windowWidth, setWindowWidth] = useState(1024); // Default to desktop width
 
@@ -96,7 +99,11 @@ const BarChart = ({ records }: { records: Record[] }) => {
       );
   };
 
-  const aggregatedData = aggregateByDate(records);
+  const currentCycle = getSalaryCycleRange(new Date(), monthStartDay);
+  const cycleRecords = records.filter((record) =>
+    isDateInRange(record.date, currentCycle)
+  );
+  const aggregatedData = aggregateByDate(cycleRecords);
 
   // Get color based on amount (since we're aggregating multiple categories)
   const getAmountColor = (amount: number) => {

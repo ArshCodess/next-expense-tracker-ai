@@ -22,7 +22,7 @@ async function deleteRecord(recordId: string): Promise<{
     });
 
     revalidateTag('records');
-    revalidatePath('/');
+    revalidatePath('/dashboard');
 
     return { message: 'Record deleted' };
   } catch (error) {

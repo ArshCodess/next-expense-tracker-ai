@@ -3,10 +3,25 @@
 import { SignInButton, SignedIn, SignedOut, UserButton } from '@clerk/nextjs';
 import Link from 'next/link';
 import ThemeToggle from '@/components/ThemeToggle';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useMonthStartPreference } from '@/contexts/MonthStartContext';
 
 export default function Navbar() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isMonthSettingsOpen, setIsMonthSettingsOpen] = useState(false);
+  const [monthStartInput, setMonthStartInput] = useState('1');
+  const [monthSettingsMessage, setMonthSettingsMessage] = useState('');
+  const [isSavingMonthStart, setIsSavingMonthStart] = useState(false);
+  const {
+    monthStartDay,
+    isSignedIn,
+    error: monthStartError,
+    saveMonthStartDay,
+  } = useMonthStartPreference();
+
+  useEffect(() => {
+    setMonthStartInput(String(monthStartDay));
+  }, [monthStartDay]);
 
   const toggleMobileMenu = () => {
     setIsMobileMenuOpen(!isMobileMenuOpen);
@@ -14,6 +29,30 @@ export default function Navbar() {
 
   const closeMobileMenu = () => {
     setIsMobileMenuOpen(false);
+  };
+
+  const handleMonthStartSubmit = async (
+    event: React.FormEvent<HTMLFormElement>
+  ) => {
+    event.preventDefault();
+    const day = Number(monthStartInput);
+    if (!Number.isInteger(day) || day < 1 || day > 31) {
+      setMonthSettingsMessage('Choose a day from 1 to 31.');
+      return;
+    }
+
+    setIsSavingMonthStart(true);
+    setMonthSettingsMessage('');
+    try {
+      await saveMonthStartDay(day);
+      setMonthSettingsMessage(`Saved. Your cycle starts on day ${day}.`);
+    } catch (error) {
+      setMonthSettingsMessage(
+        error instanceof Error ? error.message : 'Unable to save the setting.'
+      );
+    } finally {
+      setIsSavingMonthStart(false);
+    }
   };
 
   return (
@@ -72,6 +111,87 @@ export default function Navbar() {
             <div className='p-0.5 sm:p-1'>
               <ThemeToggle />
             </div>
+
+            {isSignedIn && (
+              <div className='relative'>
+                <button
+                  type='button'
+                  onClick={() => {
+                    setIsMonthSettingsOpen((open) => !open);
+                    setMonthSettingsMessage('');
+                  }}
+                  aria-label='Set salary-cycle start day'
+                  aria-expanded={isMonthSettingsOpen}
+                  className='flex items-center gap-1.5 rounded-xl border border-emerald-200/70 px-2 py-2 text-sm font-medium text-emerald-700 transition hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-300 dark:hover:bg-emerald-900/20 sm:px-3'
+                  title={`Salary cycle starts on day ${monthStartDay}`}
+                >
+                  <svg
+                    className='h-4 w-4'
+                    viewBox='0 0 24 24'
+                    fill='none'
+                    stroke='currentColor'
+                    strokeWidth='2'
+                    aria-hidden='true'
+                  >
+                    <rect x='3' y='5' width='18' height='16' rx='2' />
+                    <path d='M16 3v4M8 3v4M3 10h18' />
+                  </svg>
+                  <span className='hidden sm:inline'>Cycle: {monthStartDay}</span>
+                </button>
+
+                {isMonthSettingsOpen && (
+                  <div className='absolute right-0 top-full z-[70] mt-3 w-72 rounded-2xl border border-gray-100/70 bg-white/95 p-4 shadow-2xl backdrop-blur-xl dark:border-gray-700/70 dark:bg-gray-800/95'>
+                    <h2 className='font-semibold text-gray-900 dark:text-gray-100'>
+                      Salary-cycle start
+                    </h2>
+                    <p className='mt-1 text-xs text-gray-500 dark:text-gray-400'>
+                      Monthly totals run from this day through the day before
+                      the next cycle. Days beyond a month&apos;s length use its
+                      final day.
+                    </p>
+                    <form
+                      onSubmit={handleMonthStartSubmit}
+                      className='mt-3 flex items-end gap-2'
+                    >
+                      <label className='flex-1 text-xs font-medium text-gray-700 dark:text-gray-300'>
+                        Day of month
+                        <input
+                          type='number'
+                          min='1'
+                          max='31'
+                          step='1'
+                          required
+                          value={monthStartInput}
+                          onChange={(event) =>
+                            setMonthStartInput(event.target.value)
+                          }
+                          className='mt-1 w-full rounded-xl border-2 border-gray-200 bg-white px-3 py-2 text-sm text-gray-900 focus:border-emerald-400 focus:outline-none dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100'
+                        />
+                      </label>
+                      <button
+                        type='submit'
+                        disabled={isSavingMonthStart}
+                        className='rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 px-3 py-2 text-sm font-semibold text-white shadow transition hover:shadow-lg disabled:opacity-60'
+                      >
+                        {isSavingMonthStart ? 'Saving…' : 'Save'}
+                      </button>
+                    </form>
+                    {(monthSettingsMessage || monthStartError) && (
+                      <p
+                        role='status'
+                        className={`mt-2 text-xs ${
+                          monthSettingsMessage.startsWith('Saved')
+                            ? 'text-emerald-700 dark:text-emerald-300'
+                            : 'text-red-700 dark:text-red-300'
+                        }`}
+                      >
+                        {monthSettingsMessage || monthStartError}
+                      </p>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Authentication - Desktop */}
             <div className='hidden sm:block'>
